@@ -205,6 +205,17 @@ export function renderAccuracyChart(items) {
   return `<div class="chart-list">${bars}</div>`;
 }
 
+export function renderEfficiencyBadge(label) {
+  const txt = String(label || 'Medium efficient');
+  const lower = txt.toLowerCase();
+  const cls = lower.includes('more')
+    ? 'eff-more'
+    : lower.includes('less')
+      ? 'eff-less'
+      : 'eff-medium';
+  return `<span class="eff-badge ${cls}">${escapeHtml(txt)}</span>`;
+}
+
 export function renderScoreBadge(score) {
   return `
     <div class="score-box">

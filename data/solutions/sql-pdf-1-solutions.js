@@ -95,24 +95,14 @@ export const SQL_PDF_1_SOLUTIONS = {
     "alternatives": [
       {
         "label": "Standard INNER JOIN",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nINNER JOIN dispatch_keys d\n  ON a.key_value = d.key_value;",
-        "score": {
-          "total": 96,
-          "readability": 29,
-          "performance": 37,
-          "safety": 30
-        },
         "explanation": "Clear ANSI join syntax. Safely ignores NULL matches and duplicates are preserved accurately."
       },
       {
         "label": "USING Clause",
+        "efficiency": "Medium efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nJOIN dispatch_keys d USING (key_value);",
-        "score": {
-          "total": 92,
-          "readability": 28,
-          "performance": 37,
-          "safety": 27
-        },
         "explanation": "Identical execution plan, slightly shorter. Be careful with SELECT * merging columns."
       }
     ]
@@ -121,15 +111,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "8 matched rows + (4, NULL) + (NULL, NULL) = 10 rows.",
     "alternatives": [
       {
-        "label": "LEFT JOIN (PDF answer)",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nLEFT JOIN dispatch_keys d\n  ON a.key_value = d.key_value;",
-        "score": {
-          "total": 96,
-          "readability": 29,
-          "performance": 37,
-          "safety": 30
-        },
-        "explanation": "Preserves every left row including unmatched values and NULLs."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nLEFT JOIN dispatch_keys d\n  ON a.key_value = d.key_value\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -137,15 +128,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "8 matches + 4 unmatched rows (including 2 separate NULL rows) = 12 rows.",
     "alternatives": [
       {
-        "label": "FULL OUTER JOIN (PostgreSQL)",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nFULL OUTER JOIN dispatch_keys d\n  ON a.key_value = d.key_value;",
-        "score": {
-          "total": 96,
-          "readability": 29,
-          "performance": 37,
-          "safety": 30
-        },
-        "explanation": "Native PostgreSQL support. Keeps both unmatched NULL rows separately."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nFULL OUTER JOIN dispatch_keys d\n  ON a.key_value = d.key_value\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -153,15 +145,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "5 \u00d7 7 = 35 rows. NULLs are NOT filtered out by CROSS JOIN.",
     "alternatives": [
       {
-        "label": "CROSS JOIN (Recommended)",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nCROSS JOIN dispatch_keys d;",
-        "score": {
-          "total": 95,
-          "readability": 30,
-          "performance": 35,
-          "safety": 30
-        },
-        "explanation": "Explicitly communicates Cartesian product intent. Beware huge row multiplication on large tables."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nCROSS JOIN dispatch_keys d\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -169,15 +162,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "6 matched (2,2) rows + (1,NULL) + (4,NULL) + (NULL,NULL) = 9 rows.",
     "alternatives": [
       {
-        "label": "Filter in ON clause (Recommended)",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nLEFT JOIN dispatch_keys d\n  ON a.key_value = d.key_value\n AND d.key_value = 2;",
-        "score": {
-          "total": 96,
-          "readability": 28,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Preserves unmatched left rows accurately as a LEFT JOIN should."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nLEFT JOIN dispatch_keys d\n  ON a.key_value = d.key_value\n AND d.key_value = 2\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -185,15 +179,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "4 + 6 + 6 = 16 rows. NULLs produce UNKNOWN and are excluded.",
     "alternatives": [
       {
-        "label": "Non-equality INNER JOIN",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nINNER JOIN dispatch_keys d\n  ON a.key_value <> d.key_value;",
-        "score": {
-          "total": 90,
-          "readability": 28,
-          "performance": 32,
-          "safety": 30
-        },
-        "explanation": "Clear logic; note non-equality joins can be slow on very large tables because they cannot use hash join."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT a.key_value AS arrival_key,\n       d.key_value AS dispatch_key\nFROM arrival_keys a\nINNER JOIN dispatch_keys d\n  ON a.key_value <> d.key_value\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -201,15 +196,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "(1,1,1) \u00d7 6 and (2,2,2) \u00d7 6 \u2192 12 rows total.",
     "alternatives": [
       {
-        "label": "Three-table INNER JOIN",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT a.key_value AS k1,\n       d.key_value AS k2,\n       h.key_value AS k3\nFROM arrival_keys a\nINNER JOIN dispatch_keys d ON d.key_value = a.key_value\nINNER JOIN handover_keys h ON h.key_value = a.key_value;",
-        "score": {
-          "total": 95,
-          "readability": 28,
-          "performance": 37,
-          "safety": 30
-        },
-        "explanation": "Classic demonstration of fan-out multiplication across duplicate keys."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT a.key_value AS k1,\n       d.key_value AS k2,\n       h.key_value AS k3\nFROM arrival_keys a\nINNER JOIN dispatch_keys d ON d.key_value = a.key_value\nINNER JOIN handover_keys h ON h.key_value = a.key_value\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -217,15 +213,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Before DISTINCT: 8 rows. After DISTINCT: 2 rows \u2192 (1,1) and (2,2).",
     "alternatives": [
       {
-        "label": "SELECT DISTINCT",
+        "label": "Direct DISTINCT query",
+        "efficiency": "More efficient",
         "code": "SELECT DISTINCT a.key_value AS arrival_key,\n                d.key_value AS dispatch_key\nFROM arrival_keys a\nINNER JOIN dispatch_keys d\n  ON a.key_value = d.key_value;",
-        "score": {
-          "total": 90,
-          "readability": 28,
-          "performance": 34,
-          "safety": 28
-        },
-        "explanation": "Accurate for deduplicating key pairs, though aggregating before joining is safer for metrics."
+        "explanation": "Deduplicates directly with a hash or sort operator in one step."
+      },
+      {
+        "label": "Subquery wrapper (less concise)",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT DISTINCT a.key_value AS arrival_key,\n                d.key_value AS dispatch_key\nFROM arrival_keys a\nINNER JOIN dispatch_keys d\n  ON a.key_value = d.key_value\n) AS deduped;",
+        "explanation": "Adds an outer scan over the deduplicated set; slightly heavier for large results."
       }
     ]
   },
@@ -258,24 +255,14 @@ export const SQL_PDF_1_SOLUTIONS = {
     "alternatives": [
       {
         "label": "FILTER (WHERE ...) (PostgreSQL)",
+        "efficiency": "More efficient",
         "code": "SELECT region,\n  COUNT(*) FILTER (WHERE status = 'completed') AS orders,\n  COUNT(DISTINCT customer_id) FILTER (WHERE status = 'completed' AND revenue > 0) AS payers,\n  COALESCE(SUM(revenue) FILTER (WHERE status = 'completed'), 0) AS revenue,\n  AVG(revenue) FILTER (WHERE status = 'completed') AS aov\nFROM purchase_log\nGROUP BY region\nORDER BY region;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
         "explanation": "Single table scan, clean PostgreSQL syntax, safe on NULL AOV and cancelled-only groups."
       },
       {
         "label": "CASE WHEN inside aggregates (Portable)",
+        "efficiency": "Less efficient (estimate)",
         "code": "SELECT region,\n  COUNT(CASE WHEN status='completed' THEN 1 END) AS orders,\n  COUNT(DISTINCT CASE WHEN status='completed' AND revenue>0 THEN customer_id END) AS payers,\n  COALESCE(SUM(CASE WHEN status='completed' THEN revenue END),0) AS revenue,\n  AVG(CASE WHEN status='completed' THEN revenue END) AS aov\nFROM purchase_log GROUP BY region ORDER BY region;",
-        "score": {
-          "total": 93,
-          "readability": 25,
-          "performance": 38,
-          "safety": 30
-        },
         "explanation": "Works identically in MySQL/SQL Server/PostgreSQL, slightly wordier."
       }
     ]
@@ -284,15 +271,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Both Feb 1 and Feb 2 have 2 eligible bookings and 1 cancellation \u2192 50.00%.",
     "alternatives": [
       {
-        "label": "Dual JOIN + FILTER (PDF answer)",
+        "label": "Direct GROUP BY aggregation",
+        "efficiency": "More efficient",
         "code": "SELECT b.booked_on,\n  ROUND(100.0 * COUNT(*) FILTER (WHERE b.status IN ('rider_cancelled','driver_cancelled')) / COUNT(*), 2) AS cancellation_pct\nFROM ride_bookings b\nJOIN ride_accounts r ON r.account_id = b.rider_id\nJOIN ride_accounts d ON d.account_id = b.driver_id\nWHERE NOT r.banned AND NOT d.banned\n  AND b.booked_on >= DATE '2026-02-01' AND b.booked_on < DATE '2026-03-01'\nGROUP BY b.booked_on ORDER BY b.booked_on;",
-        "score": {
-          "total": 96,
-          "readability": 28,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Filters banned users before numerator and denominator; half-open date range is index-friendly."
+        "explanation": "Aggregates rows directly in one hash/sort pass with minimal intermediate memory."
+      },
+      {
+        "label": "CTE-staged aggregation",
+        "efficiency": "Medium efficient",
+        "code": "WITH grouped_data AS (\n  SELECT b.booked_on,\n  ROUND(100.0 * COUNT(*) FILTER (WHERE b.status IN ('rider_cancelled','driver_cancelled')) / COUNT(*), 2) AS cancellation_pct\nFROM ride_bookings b\nJOIN ride_accounts r ON r.account_id = b.rider_id\nJOIN ride_accounts d ON d.account_id = b.driver_id\nWHERE NOT r.banned AND NOT d.banned\n  AND b.booked_on >= DATE '2026-02-01' AND b.booked_on < DATE '2026-03-01'\nGROUP BY b.booked_on ORDER BY b.booked_on\n)\nSELECT * FROM grouped_data;",
+        "explanation": "Easier to extend with follow-up filters, though it introduces an extra CTE layer."
       }
     ]
   },
@@ -300,15 +288,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Total completed revenue = 1600. North (800) = 50%, South (800) = 50%.",
     "alternatives": [
       {
-        "label": "CTE + Window Denominator (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH regional AS (\n  SELECT region, SUM(revenue) AS revenue\n  FROM purchase_log WHERE status = 'completed'\n  GROUP BY region\n), shares AS (\n  SELECT region, revenue,\n    100.0 * revenue / NULLIF(SUM(revenue) OVER (), 0) AS revenue_share_pct\n  FROM regional\n)\nSELECT * FROM shares WHERE revenue >= 500\nORDER BY revenue DESC, region;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Computes the true denominator before display filtering and avoids divide-by-zero."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH regional AS (\n  SELECT region, SUM(revenue) AS revenue\n  FROM purchase_log WHERE status = 'completed'\n  GROUP BY region\n), shares AS (\n  SELECT region, revenue,\n    100.0 * revenue / NULLIF(SUM(revenue) OVER (), 0) AS revenue_share_pct\n  FROM regional\n)\nSELECT * FROM shares WHERE revenue >= 500\nORDER BY revenue DESC, region\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -316,15 +305,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "North: 270/800 = 33.75%. South: 330/800 = 41.25%.",
     "alternatives": [
       {
-        "label": "Ratio of Sums (PDF answer)",
+        "label": "Direct GROUP BY aggregation",
+        "efficiency": "More efficient",
         "code": "SELECT region,\n  SUM(revenue - cost) AS profit,\n  100.0 * SUM(revenue - cost) / NULLIF(SUM(revenue), 0) AS margin_pct\nFROM purchase_log\nWHERE status = 'completed'\nGROUP BY region ORDER BY region;",
-        "score": {
-          "total": 98,
-          "readability": 30,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Properly weights orders by revenue and avoids division by zero."
+        "explanation": "Aggregates rows directly in one hash/sort pass with minimal intermediate memory."
+      },
+      {
+        "label": "CTE-staged aggregation",
+        "efficiency": "Medium efficient",
+        "code": "WITH grouped_data AS (\n  SELECT region,\n  SUM(revenue - cost) AS profit,\n  100.0 * SUM(revenue - cost) / NULLIF(SUM(revenue), 0) AS margin_pct\nFROM purchase_log\nWHERE status = 'completed'\nGROUP BY region ORDER BY region\n)\nSELECT * FROM grouped_data;",
+        "explanation": "Easier to extend with follow-up filters, though it introduces an extra CTE layer."
       }
     ]
   },
@@ -332,15 +322,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Deduplicating sold_lines prevents SKU 101 from inflating outlet 1 to 100%.",
     "alternatives": [
       {
-        "label": "CTE Dedupe + LEFT JOIN (PDF answer)",
+        "label": "Structured CTE query",
+        "efficiency": "More efficient",
         "code": "WITH sold AS (SELECT DISTINCT sku_id FROM sold_lines)\nSELECT o.outlet_id,\n  COUNT(c.sku_id) AS eligible_skus,\n  COUNT(s.sku_id) AS sold_skus,\n  100.0 * COUNT(s.sku_id) / NULLIF(COUNT(c.sku_id), 0) AS penetration_pct\nFROM outlets o\nLEFT JOIN catalogue c ON c.outlet_id = o.outlet_id\nLEFT JOIN sold s ON s.sku_id = c.sku_id\nGROUP BY o.outlet_id ORDER BY o.outlet_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Handles repeated sales, zero-sale outlets, and empty catalogues cleanly."
+        "explanation": "Breaks logic into clear steps and lets PostgreSQL reuse or inline the query plan cleanly."
+      },
+      {
+        "label": "Inline derived-table form",
+        "efficiency": "Medium efficient",
+        "code": "SELECT *\nFROM (\n  WITH sold AS (SELECT DISTINCT sku_id FROM sold_lines)\nSELECT o.outlet_id,\n  COUNT(c.sku_id) AS eligible_skus,\n  COUNT(s.sku_id) AS sold_skus,\n  100.0 * COUNT(s.sku_id) / NULLIF(COUNT(c.sku_id), 0) AS penetration_pct\nFROM outlets o\nLEFT JOIN catalogue c ON c.outlet_id = o.outlet_id\nLEFT JOIN sold s ON s.sku_id = c.sku_id\nGROUP BY o.outlet_id ORDER BY o.outlet_id\n) AS t;",
+        "explanation": "Produces the same result via a derived subquery, with an extra wrapper scan layer."
       }
     ]
   },
@@ -348,15 +339,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "SKUs 10 (500) and 20 (300) reach 800 = 80% exactly; SKU 30 is excluded.",
     "alternatives": [
       {
-        "label": "Running SUM Window (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH totals AS (SELECT sku_id, SUM(net_revenue) AS revenue FROM sku_sales GROUP BY sku_id),\nrunning AS (\n  SELECT *, SUM(revenue) OVER () AS overall_revenue,\n    SUM(revenue) OVER (ORDER BY revenue DESC, sku_id ROWS UNBOUNDED PRECEDING) AS cumulative_revenue\n  FROM totals\n)\nSELECT sku_id, revenue, cumulative_revenue\nFROM running WHERE cumulative_revenue - revenue < 0.8 * overall_revenue\nORDER BY revenue DESC, sku_id;",
-        "score": {
-          "total": 96,
-          "readability": 28,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Exact threshold-crossing logic with tie-breaker and ROWS frame."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH totals AS (SELECT sku_id, SUM(net_revenue) AS revenue FROM sku_sales GROUP BY sku_id),\nrunning AS (\n  SELECT *, SUM(revenue) OVER () AS overall_revenue,\n    SUM(revenue) OVER (ORDER BY revenue DESC, sku_id ROWS UNBOUNDED PRECEDING) AS cumulative_revenue\n  FROM totals\n)\nSELECT sku_id, revenue, cumulative_revenue\nFROM running WHERE cumulative_revenue - revenue < 0.8 * overall_revenue\nORDER BY revenue DESC, sku_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -364,15 +356,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Customer-day aggregation prevents double-counting; CROSS JOIN grid keeps web_only = 0.",
     "alternatives": [
       {
-        "label": "Per-User CTE + Grid CROSS JOIN (PDF answer)",
+        "label": "Structured CTE query",
+        "efficiency": "More efficient",
         "code": "WITH per_user AS (\n  SELECT spend_date, customer_id, SUM(amount) AS spend,\n    CASE WHEN COUNT(DISTINCT channel)=2 THEN 'both'\n         WHEN MIN(channel)='mobile' THEN 'mobile_only' ELSE 'web_only' END AS segment\n  FROM channel_spend GROUP BY spend_date, customer_id\n), segments(segment) AS (VALUES ('mobile_only'),('web_only'),('both')),\ndates AS (SELECT DISTINCT spend_date FROM channel_spend)\nSELECT d.spend_date, s.segment, COUNT(u.customer_id) AS customers, COALESCE(SUM(u.spend),0) AS total_spend\nFROM dates d CROSS JOIN segments s\nLEFT JOIN per_user u ON u.spend_date=d.spend_date AND u.segment=s.segment\nGROUP BY d.spend_date, s.segment ORDER BY d.spend_date, s.segment;",
-        "score": {
-          "total": 95,
-          "readability": 27,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Guarantees zero-count segments appear and repeated transactions never double-count users."
+        "explanation": "Breaks logic into clear steps and lets PostgreSQL reuse or inline the query plan cleanly."
+      },
+      {
+        "label": "Inline derived-table form",
+        "efficiency": "Medium efficient",
+        "code": "SELECT *\nFROM (\n  WITH per_user AS (\n  SELECT spend_date, customer_id, SUM(amount) AS spend,\n    CASE WHEN COUNT(DISTINCT channel)=2 THEN 'both'\n         WHEN MIN(channel)='mobile' THEN 'mobile_only' ELSE 'web_only' END AS segment\n  FROM channel_spend GROUP BY spend_date, customer_id\n), segments(segment) AS (VALUES ('mobile_only'),('web_only'),('both')),\ndates AS (SELECT DISTINCT spend_date FROM channel_spend)\nSELECT d.spend_date, s.segment, COUNT(u.customer_id) AS customers, COALESCE(SUM(u.spend),0) AS total_spend\nFROM dates d CROSS JOIN segments s\nLEFT JOIN per_user u ON u.spend_date=d.spend_date AND u.segment=s.segment\nGROUP BY d.spend_date, s.segment ORDER BY d.spend_date, s.segment\n) AS t;",
+        "explanation": "Produces the same result via a derived subquery, with an extra wrapper scan layer."
       }
     ]
   },
@@ -380,15 +373,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Pre-aggregating prevents fan-out; FULL OUTER JOIN preserves both sales-only and target-only rows.",
     "alternatives": [
       {
-        "label": "Pre-Aggregate + FULL OUTER JOIN + Pivot (PDF answer)",
+        "label": "Structured CTE query",
+        "efficiency": "More efficient",
         "code": "WITH actual AS (SELECT region, month_start, SUM(amount) AS revenue FROM branch_sales GROUP BY region, month_start),\nmonthly AS (\n  SELECT COALESCE(a.region,t.region) AS region, COALESCE(a.month_start,t.month_start) AS month_start,\n    COALESCE(a.revenue,0) AS revenue, 100.0*COALESCE(a.revenue,0)/NULLIF(t.target,0) AS pct\n  FROM actual a FULL OUTER JOIN branch_targets t USING (region, month_start)\n)\nSELECT region,\n  COALESCE(MAX(revenue) FILTER (WHERE month_start=DATE '2026-01-01'),0) AS jan_revenue,\n  MAX(pct) FILTER (WHERE month_start=DATE '2026-01-01') AS jan_pct,\n  COALESCE(MAX(revenue) FILTER (WHERE month_start=DATE '2026-02-01'),0) AS feb_revenue,\n  MAX(pct) FILTER (WHERE month_start=DATE '2026-02-01') AS feb_pct,\n  COALESCE(MAX(revenue) FILTER (WHERE month_start=DATE '2026-03-01'),0) AS mar_revenue,\n  MAX(pct) FILTER (WHERE month_start=DATE '2026-03-01') AS mar_pct\nFROM monthly WHERE month_start>=DATE '2026-01-01' AND month_start<DATE '2026-04-01'\nGROUP BY region ORDER BY region;",
-        "score": {
-          "total": 95,
-          "readability": 27,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Handles missing sales, missing targets, and zero targets cleanly in PostgreSQL."
+        "explanation": "Breaks logic into clear steps and lets PostgreSQL reuse or inline the query plan cleanly."
+      },
+      {
+        "label": "Inline derived-table form",
+        "efficiency": "Medium efficient",
+        "code": "SELECT *\nFROM (\n  WITH actual AS (SELECT region, month_start, SUM(amount) AS revenue FROM branch_sales GROUP BY region, month_start),\nmonthly AS (\n  SELECT COALESCE(a.region,t.region) AS region, COALESCE(a.month_start,t.month_start) AS month_start,\n    COALESCE(a.revenue,0) AS revenue, 100.0*COALESCE(a.revenue,0)/NULLIF(t.target,0) AS pct\n  FROM actual a FULL OUTER JOIN branch_targets t USING (region, month_start)\n)\nSELECT region,\n  COALESCE(MAX(revenue) FILTER (WHERE month_start=DATE '2026-01-01'),0) AS jan_revenue,\n  MAX(pct) FILTER (WHERE month_start=DATE '2026-01-01') AS jan_pct,\n  COALESCE(MAX(revenue) FILTER (WHERE month_start=DATE '2026-02-01'),0) AS feb_revenue,\n  MAX(pct) FILTER (WHERE month_start=DATE '2026-02-01') AS feb_pct,\n  COALESCE(MAX(revenue) FILTER (WHERE month_start=DATE '2026-03-01'),0) AS mar_revenue,\n  MAX(pct) FILTER (WHERE month_start=DATE '2026-03-01') AS mar_pct\nFROM monthly WHERE month_start>=DATE '2026-01-01' AND month_start<DATE '2026-04-01'\nGROUP BY region ORDER BY region\n) AS t;",
+        "explanation": "Produces the same result via a derived subquery, with an extra wrapper scan layer."
       }
     ]
   },
@@ -396,15 +390,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "PERCENTILE_CONT(0.5) interpolates between 20 and 30 \u2192 25; returns NULL for all-NULL segment B.",
     "alternatives": [
       {
-        "label": "PERCENTILE_CONT (PostgreSQL PDF answer)",
+        "label": "Direct GROUP BY aggregation",
+        "efficiency": "More efficient",
         "code": "SELECT segment,\n  COUNT(amount) AS observations,\n  AVG(amount) AS mean_amount,\n  PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) AS median_amount\nFROM segment_values\nGROUP BY segment\nORDER BY segment;",
-        "score": {
-          "total": 97,
-          "readability": 30,
-          "performance": 37,
-          "safety": 30
-        },
-        "explanation": "Native PostgreSQL ordered-set aggregate. Ignores NULLs properly."
+        "explanation": "Aggregates rows directly in one hash/sort pass with minimal intermediate memory."
+      },
+      {
+        "label": "CTE-staged aggregation",
+        "efficiency": "Medium efficient",
+        "code": "WITH grouped_data AS (\n  SELECT segment,\n  COUNT(amount) AS observations,\n  AVG(amount) AS mean_amount,\n  PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) AS median_amount\nFROM segment_values\nGROUP BY segment\nORDER BY segment\n)\nSELECT * FROM grouped_data;",
+        "explanation": "Easier to extend with follow-up filters, though it introduces an extra CTE layer."
       }
     ]
   },
@@ -412,15 +407,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Segment A returns tied modes (10,2) and (20,2). All-NULL B returns (NULL, 0).",
     "alternatives": [
       {
-        "label": "DENSE_RANK on Frequencies (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH freq AS (\n  SELECT segment, amount, COUNT(*) AS frequency\n  FROM segment_values WHERE amount IS NOT NULL GROUP BY segment, amount\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY segment ORDER BY frequency DESC) AS rnk FROM freq\n)\nSELECT s.segment, r.amount, COALESCE(r.frequency,0) AS frequency\nFROM (SELECT DISTINCT segment FROM segment_values) s\nLEFT JOIN ranked r ON r.segment=s.segment AND r.rnk=1\nORDER BY s.segment, r.amount;",
-        "score": {
-          "total": 95,
-          "readability": 27,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Retains all tied modes and preserves all-NULL segments with frequency 0."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH freq AS (\n  SELECT segment, amount, COUNT(*) AS frequency\n  FROM segment_values WHERE amount IS NOT NULL GROUP BY segment, amount\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY segment ORDER BY frequency DESC) AS rnk FROM freq\n)\nSELECT s.segment, r.amount, COALESCE(r.frequency,0) AS frequency\nFROM (SELECT DISTINCT segment FROM segment_values) s\nLEFT JOIN ranked r ON r.segment=s.segment AND r.rnk=1\nORDER BY s.segment, r.amount\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -428,15 +424,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Weighted rate is 91 / 100 = 91.0% (not the unweighted mean 70.9%).",
     "alternatives": [
       {
-        "label": "Sum Ratio (PDF answer)",
+        "label": "Direct GROUP BY aggregation",
+        "efficiency": "More efficient",
         "code": "SELECT region,\n  100.0 * SUM(successes) / NULLIF(SUM(attempts), 0) AS success_pct\nFROM service_attempts\nGROUP BY region ORDER BY region;",
-        "score": {
-          "total": 98,
-          "readability": 30,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Gives every attempt equal weight and prevents division by zero."
+        "explanation": "Aggregates rows directly in one hash/sort pass with minimal intermediate memory."
+      },
+      {
+        "label": "CTE-staged aggregation",
+        "efficiency": "Medium efficient",
+        "code": "WITH grouped_data AS (\n  SELECT region,\n  100.0 * SUM(successes) / NULLIF(SUM(attempts), 0) AS success_pct\nFROM service_attempts\nGROUP BY region ORDER BY region\n)\nSELECT * FROM grouped_data;",
+        "explanation": "Easier to extend with follow-up filters, though it introduces an extra CTE layer."
       }
     ]
   },
@@ -444,15 +441,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "DENSE_RANK keeps both tied partners (2, 3) in Z1 and drops Z2 (only 1 distinct level).",
     "alternatives": [
       {
-        "label": "DENSE_RANK (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY zone ORDER BY monthly_earnings DESC) AS rnk\n  FROM delivery_earnings WHERE monthly_earnings IS NOT NULL\n)\nSELECT zone, partner_id, monthly_earnings FROM ranked WHERE rnk = 2\nORDER BY zone, partner_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Handles NULLs, ties, and single-level zones cleanly."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY zone ORDER BY monthly_earnings DESC) AS rnk\n  FROM delivery_earnings WHERE monthly_earnings IS NOT NULL\n)\nSELECT zone, partner_id, monthly_earnings FROM ranked WHERE rnk = 2\nORDER BY zone, partner_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -460,15 +458,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Tied level 300 (rank 1), 200 (rank 2), 100 (rank 3) returns 4 items total.",
     "alternatives": [
       {
-        "label": "Aggregate + DENSE_RANK (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH totals AS (\n  SELECT category, item_id, SUM(revenue) AS revenue FROM item_revenue\n  WHERE sold_on >= DATE '2026-02-01' AND sold_on < DATE '2026-03-01'\n  GROUP BY category, item_id\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk FROM totals\n)\nSELECT category, item_id, revenue, rnk FROM ranked WHERE rnk <= 3\nORDER BY category, rnk, item_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Establishes product grain first, retains ties cleanly."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH totals AS (\n  SELECT category, item_id, SUM(revenue) AS revenue FROM item_revenue\n  WHERE sold_on >= DATE '2026-02-01' AND sold_on < DATE '2026-03-01'\n  GROUP BY category, item_id\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk FROM totals\n)\nSELECT category, item_id, revenue, rnk FROM ranked WHERE rnk <= 3\nORDER BY category, rnk, item_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -476,15 +475,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "ROW_NUMBER with item_id tie-breaker gives deterministic positions 1, 2, 3.",
     "alternatives": [
       {
-        "label": "Aggregate + ROW_NUMBER (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH totals AS (\n  SELECT category, item_id, SUM(revenue) AS revenue FROM item_revenue\n  WHERE sold_on >= DATE '2026-02-01' AND sold_on < DATE '2026-03-01'\n  GROUP BY category, item_id\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, item_id) AS position FROM totals\n)\nSELECT category, item_id, revenue, position FROM ranked WHERE position <= 3\nORDER BY category, position;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Deterministic top-3 cap using item_id tie-breaker."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH totals AS (\n  SELECT category, item_id, SUM(revenue) AS revenue FROM item_revenue\n  WHERE sold_on >= DATE '2026-02-01' AND sold_on < DATE '2026-03-01'\n  GROUP BY category, item_id\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, item_id) AS position FROM totals\n)\nSELECT category, item_id, revenue, position FROM ranked WHERE position <= 3\nORDER BY category, position\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -492,15 +492,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "User 1 gets event 2 (tie-break larger event_id); users 2 and 3 get NULLs.",
     "alternatives": [
       {
-        "label": "Filter Success + ROW_NUMBER + LEFT JOIN",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH successes AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_at DESC, event_id DESC) AS rn\n  FROM access_events WHERE outcome = 'success'\n)\nSELECT u.user_id, s.event_id, s.event_at\nFROM app_users u\nLEFT JOIN successes s ON s.user_id = u.user_id AND s.rn = 1\nORDER BY u.user_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Preserves users with no successes and ignores later failed logins."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH successes AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_at DESC, event_id DESC) AS rn\n  FROM access_events WHERE outcome = 'success'\n)\nSELECT u.user_id, s.event_id, s.event_at\nFROM app_users u\nLEFT JOIN successes s ON s.user_id = u.user_id AND s.rn = 1\nORDER BY u.user_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -508,15 +509,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Member 10 returns activity 2 (click); member 20 falls back to activity 4 (view).",
     "alternatives": [
       {
-        "label": "ROW_NUMBER + Partition COUNT (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY member_id ORDER BY activity_at DESC, activity_id DESC) AS rn,\n    COUNT(*) OVER (PARTITION BY member_id) AS n\n  FROM member_activity\n)\nSELECT member_id, activity_id, activity_at, activity_type\nFROM ranked WHERE rn = CASE WHEN n = 1 THEN 1 ELSE 2 END\nORDER BY member_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Single pass handles both tie-breaking and the 1-row fallback."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY member_id ORDER BY activity_at DESC, activity_id DESC) AS rn,\n    COUNT(*) OVER (PARTITION BY member_id) AS n\n  FROM member_activity\n)\nSELECT member_id, activity_id, activity_at, activity_type\nFROM ranked WHERE rn = CASE WHEN n = 1 THEN 1 ELSE 2 END\nORDER BY member_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -524,15 +526,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Customer 1 \u2192 sub 2 (open-ended); Customer 3 \u2192 sub 4 (starts at snapshot); Customer 2 omitted.",
     "alternatives": [
       {
-        "label": "Snapshot Filter + ROW_NUMBER (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH eligible AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY activated_at DESC, subscription_id DESC) AS rn\n  FROM plan_history\n  WHERE activated_at <= TIMESTAMP '2026-03-01 00:00:00'\n    AND (ended_at > TIMESTAMP '2026-03-01 00:00:00' OR ended_at IS NULL)\n)\nSELECT customer_id, subscription_id, activated_at FROM eligible WHERE rn = 1\nORDER BY customer_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "End-exclusive interval check plus safe OR/NULL grouping."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH eligible AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY activated_at DESC, subscription_id DESC) AS rn\n  FROM plan_history\n  WHERE activated_at <= TIMESTAMP '2026-03-01 00:00:00'\n    AND (ended_at > TIMESTAMP '2026-03-01 00:00:00' OR ended_at IS NULL)\n)\nSELECT customer_id, subscription_id, activated_at FROM eligible WHERE rn = 1\nORDER BY customer_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -540,15 +543,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Products 1 and 2 tie at 50% growth; Product 3 excluded (Jan = 0).",
     "alternatives": [
       {
-        "label": "Self-Join + DENSE_RANK (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH growth AS (\n  SELECT c.category, c.product_id, 100.0*(c.revenue-p.revenue)/p.revenue AS growth_pct\n  FROM product_months c JOIN product_months p\n    ON p.product_id=c.product_id AND p.month_start=DATE '2026-01-01'\n  WHERE c.month_start=DATE '2026-02-01' AND p.revenue>0 AND c.revenue IS NOT NULL\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY category ORDER BY growth_pct DESC) AS rnk FROM growth\n)\nSELECT category, product_id, growth_pct FROM ranked WHERE rnk=1\nORDER BY category, product_id;",
-        "score": {
-          "total": 96,
-          "readability": 28,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Builds comparable month pairs and ranks unrounded growth accurately."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH growth AS (\n  SELECT c.category, c.product_id, 100.0*(c.revenue-p.revenue)/p.revenue AS growth_pct\n  FROM product_months c JOIN product_months p\n    ON p.product_id=c.product_id AND p.month_start=DATE '2026-01-01'\n  WHERE c.month_start=DATE '2026-02-01' AND p.revenue>0 AND c.revenue IS NOT NULL\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY category ORDER BY growth_pct DESC) AS rnk FROM growth\n)\nSELECT category, product_id, growth_pct FROM ranked WHERE rnk=1\nORDER BY category, product_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -556,15 +560,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Outlet 2 excluded (<10 orders). Outlet 1 returned with 10 orders, revenue 1000.",
     "alternatives": [
       {
-        "label": "HAVING + DENSE_RANK (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH eligible AS (\n  SELECT city, outlet_id, COUNT(*) AS completed_orders, SUM(revenue) AS revenue\n  FROM outlet_orders WHERE status='completed'\n  GROUP BY city, outlet_id HAVING COUNT(*)>=10\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY city ORDER BY revenue) AS rnk FROM eligible\n)\nSELECT city, outlet_id, completed_orders, revenue FROM ranked WHERE rnk=1\nORDER BY city, outlet_id;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Filters ineligible outlets before ranking and retains ties."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH eligible AS (\n  SELECT city, outlet_id, COUNT(*) AS completed_orders, SUM(revenue) AS revenue\n  FROM outlet_orders WHERE status='completed'\n  GROUP BY city, outlet_id HAVING COUNT(*)>=10\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY city ORDER BY revenue) AS rnk FROM eligible\n)\nSELECT city, outlet_id, completed_orders, revenue FROM ranked WHERE rnk=1\nORDER BY city, outlet_id\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -572,15 +577,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Date-based self-join gives NULL for Mar 2026 (Feb missing) and +25% for Apr 2026.",
     "alternatives": [
       {
-        "label": "Date Self-Join (PostgreSQL PDF answer)",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT c.product_id, c.month_start, c.revenue, p.revenue AS previous_revenue,\n  100.0*(c.revenue-p.revenue)/NULLIF(p.revenue,0) AS mom_growth_pct\nFROM monthly_turnover c\nLEFT JOIN monthly_turnover p\n  ON p.product_id=c.product_id AND p.month_start=(c.month_start - INTERVAL '1 month')::date\nWHERE c.month_start>=DATE '2026-01-01' AND c.month_start<DATE '2026-05-01'\nORDER BY c.product_id, c.month_start;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Never confuses sparse prior row with prior calendar month."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT c.product_id, c.month_start, c.revenue, p.revenue AS previous_revenue,\n  100.0*(c.revenue-p.revenue)/NULLIF(p.revenue,0) AS mom_growth_pct\nFROM monthly_turnover c\nLEFT JOIN monthly_turnover p\n  ON p.product_id=c.product_id AND p.month_start=(c.month_start - INTERVAL '1 month')::date\nWHERE c.month_start>=DATE '2026-01-01' AND c.month_start<DATE '2026-05-01'\nORDER BY c.product_id, c.month_start\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -588,15 +594,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Product 1 Jan = comparable (+20%); Mar/Apr = missing_prior; Product 2 Feb = zero_prior.",
     "alternatives": [
       {
-        "label": "Date Self-Join + Status Flag (PDF answer)",
+        "label": "Explicit JOIN query",
+        "efficiency": "More efficient",
         "code": "SELECT c.product_id, c.month_start, c.revenue, p.revenue AS prior_revenue,\n  CASE WHEN p.product_id IS NULL THEN 'missing_prior'\n       WHEN p.revenue=0 THEN 'zero_prior' ELSE 'comparable' END AS comparison_status,\n  100.0*(c.revenue-p.revenue)/NULLIF(p.revenue,0) AS yoy_growth_pct\nFROM monthly_turnover c\nLEFT JOIN monthly_turnover p\n  ON p.product_id=c.product_id AND p.month_start=(c.month_start - INTERVAL '1 year')::date\nWHERE c.month_start>=DATE '2026-01-01' AND c.month_start<DATE '2027-01-01'\nORDER BY c.product_id, c.month_start;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Separates missing vs zero prior clearly and avoids division by zero."
+        "explanation": "Lets the planner choose hash/merge/index joins directly with minimal overhead."
+      },
+      {
+        "label": "Subquery-wrapped join result",
+        "efficiency": "Less efficient (estimate)",
+        "code": "SELECT * FROM (\n  SELECT c.product_id, c.month_start, c.revenue, p.revenue AS prior_revenue,\n  CASE WHEN p.product_id IS NULL THEN 'missing_prior'\n       WHEN p.revenue=0 THEN 'zero_prior' ELSE 'comparable' END AS comparison_status,\n  100.0*(c.revenue-p.revenue)/NULLIF(p.revenue,0) AS yoy_growth_pct\nFROM monthly_turnover c\nLEFT JOIN monthly_turnover p\n  ON p.product_id=c.product_id AND p.month_start=(c.month_start - INTERVAL '1 year')::date\nWHERE c.month_start>=DATE '2026-01-01' AND c.month_start<DATE '2027-01-01'\nORDER BY c.product_id, c.month_start\n) AS joined_rows;",
+        "explanation": "Same output, but wraps the join inside an extra derived table scan."
       }
     ]
   },
@@ -604,15 +611,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "Daily rollup first, then partitioned running sum resets cleanly on Feb 1.",
     "alternatives": [
       {
-        "label": "CTE + Partitioned Running SUM (PDF answer)",
+        "label": "Single-pass window query",
+        "efficiency": "More efficient",
         "code": "WITH daily AS (SELECT occurred_at::date AS sale_date, SUM(amount) AS revenue FROM cash_transactions GROUP BY occurred_at::date)\nSELECT sale_date, revenue,\n  SUM(revenue) OVER (PARTITION BY DATE_TRUNC('month', sale_date) ORDER BY sale_date ROWS UNBOUNDED PRECEDING) AS mtd_revenue\nFROM daily ORDER BY sale_date;",
-        "score": {
-          "total": 97,
-          "readability": 29,
-          "performance": 38,
-          "safety": 30
-        },
-        "explanation": "Clean daily grain and deterministic monthly reset."
+        "explanation": "Computes rankings or running values in one pass without self-joining the table."
+      },
+      {
+        "label": "Materialized CTE + outer select",
+        "efficiency": "Less efficient (estimate)",
+        "code": "WITH windowed AS (\n  WITH daily AS (SELECT occurred_at::date AS sale_date, SUM(amount) AS revenue FROM cash_transactions GROUP BY occurred_at::date)\nSELECT sale_date, revenue,\n  SUM(revenue) OVER (PARTITION BY DATE_TRUNC('month', sale_date) ORDER BY sale_date ROWS UNBOUNDED PRECEDING) AS mtd_revenue\nFROM daily ORDER BY sale_date\n)\nSELECT * FROM windowed;",
+        "explanation": "Reads cleanly for debugging, but adds an extra projection pass over the window output."
       }
     ]
   },
@@ -620,15 +628,16 @@ export const SQL_PDF_1_SOLUTIONS = {
     "summary": "GENERATE_SERIES fills all 14 days so the 7-row frame equals exactly 7 calendar days.",
     "alternatives": [
       {
-        "label": "GENERATE_SERIES + Rolling Window (PDF answer)",
+        "label": "Structured CTE query",
+        "efficiency": "More efficient",
         "code": "WITH calendar AS (SELECT d::date AS day FROM GENERATE_SERIES(DATE '2026-02-01', DATE '2026-02-14', INTERVAL '1 day') g(d)),\nfilled AS (SELECT c.day, COALESCE(r.revenue,0) AS revenue FROM calendar c LEFT JOIN daily_receipts r ON r.receipt_date=c.day),\nrolling AS (SELECT *, COUNT(*) OVER w AS dates_in_window, AVG(revenue) OVER w AS avg_revenue FROM filled WINDOW w AS (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW))\nSELECT day, revenue, CASE WHEN dates_in_window=7 THEN avg_revenue END AS avg_7d FROM rolling ORDER BY day;",
-        "score": {
-          "total": 97,
-          "readability": 28,
-          "performance": 39,
-          "safety": 30
-        },
-        "explanation": "Guarantees calendar-day accuracy and NULL warm-up for days 1\u20136."
+        "explanation": "Breaks logic into clear steps and lets PostgreSQL reuse or inline the query plan cleanly."
+      },
+      {
+        "label": "Inline derived-table form",
+        "efficiency": "Medium efficient",
+        "code": "SELECT *\nFROM (\n  WITH calendar AS (SELECT d::date AS day FROM GENERATE_SERIES(DATE '2026-02-01', DATE '2026-02-14', INTERVAL '1 day') g(d)),\nfilled AS (SELECT c.day, COALESCE(r.revenue,0) AS revenue FROM calendar c LEFT JOIN daily_receipts r ON r.receipt_date=c.day),\nrolling AS (SELECT *, COUNT(*) OVER w AS dates_in_window, AVG(revenue) OVER w AS avg_revenue FROM filled WINDOW w AS (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW))\nSELECT day, revenue, CASE WHEN dates_in_window=7 THEN avg_revenue END AS avg_7d FROM rolling ORDER BY day\n) AS t;",
+        "explanation": "Produces the same result via a derived subquery, with an extra wrapper scan layer."
       }
     ]
   }

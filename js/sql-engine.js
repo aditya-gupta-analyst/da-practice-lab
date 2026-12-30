@@ -97,37 +97,92 @@ export function compareResultTables(actual, expected, checkOrder = false) {
 
 /**
  * Execute user SQL against a fresh in-memory PGlite instance initialized with setupSql.
- * Compares against precomputed expectedResult so no solution SQL exists in question files.
+ * Compares against precomputed expectedResult on visible data FIRST.
+ * ONLY if visible passes AND hiddenSetupSql + getRefSql are provided, also runs BOTH
+ * userSql and the reference SQL against a second hidden dataset to block hardcoding.
  */
-export async function runAndGradeSql(setupSql, userSql, expectedResult, checkOrder = false) {
+export async function runAndGradeSql(
+  setupSql,
+  userSql,
+  expectedResult,
+  checkOrder = false,
+  hiddenSetupSql = null,
+  getRefSql = null
+) {
+  const trimmed = String(userSql || '').trim().replace(/;+\s*$/, '');
+  if (!trimmed) {
+    return { ok: false };
+  }
+
   const PGlite = await loadPGlite();
 
-  // Fresh database instance resets ALL sample data before every run
+  // 1. Visible dataset check (fresh DB resets all sample data before every run)
   const userDb = new PGlite();
+  let visibleOk = false;
   try {
     await userDb.exec(setupSql);
-    const trimmed = String(userSql || '').trim().replace(/;+\s*$/, '');
-    if (!trimmed) {
-      return { ok: false, error: 'Please write a SQL query before clicking Run.', actual: null, expected: expectedResult };
-    }
     const res = await userDb.query(trimmed, [], { rowMode: 'array' });
     const actual = {
       fields: res.fields.map((f) => f.name),
-      rows: res.rows.map((r) => r.map((v) => (typeof v === 'bigint' ? Number(v) : v instanceof Date ? v.toISOString().slice(0, 10) : v))),
+      rows: res.rows.map((r) =>
+        r.map((v) =>
+          typeof v === 'bigint' ? Number(v) : v instanceof Date ? v.toISOString().slice(0, 10) : v
+        )
+      ),
     };
-
     const cmp = compareResultTables(actual, expectedResult, checkOrder);
-    return { ok: cmp.match, error: cmp.reason, actual, expected: expectedResult };
-  } catch (err) {
-    return {
-      ok: false,
-      error: `PostgreSQL error: ${err.message || String(err)}`,
-      actual: null,
-      expected: expectedResult,
-    };
+    visibleOk = cmp.match;
+  } catch {
+    return { ok: false };
   } finally {
     await userDb.close();
   }
+
+  if (!visibleOk) {
+    return { ok: false };
+  }
+
+  // 2. Hidden second dataset check (prevents hardcoded SELECT literals)
+  if (hiddenSetupSql && typeof getRefSql === 'function') {
+    const refSql = await getRefSql();
+    if (refSql) {
+      const hidDb = new PGlite();
+      try {
+        await hidDb.exec(hiddenSetupSql);
+        const cleanRef = String(refSql).trim().replace(/;+\s*$/, '');
+        const [uRes, rRes] = await Promise.all([
+          hidDb.query(trimmed, [], { rowMode: 'array' }),
+          hidDb.query(cleanRef, [], { rowMode: 'array' }),
+        ]);
+        const uActual = {
+          fields: uRes.fields.map((f) => f.name),
+          rows: uRes.rows.map((r) =>
+            r.map((v) =>
+              typeof v === 'bigint' ? Number(v) : v instanceof Date ? v.toISOString().slice(0, 10) : v
+            )
+          ),
+        };
+        const rExpected = {
+          fields: rRes.fields.map((f) => f.name),
+          rows: rRes.rows.map((r) =>
+            r.map((v) =>
+              typeof v === 'bigint' ? Number(v) : v instanceof Date ? v.toISOString().slice(0, 10) : v
+            )
+          ),
+        };
+        const hidCmp = compareResultTables(uActual, rExpected, checkOrder);
+        if (!hidCmp.match) {
+          return { ok: false };
+        }
+      } catch {
+        return { ok: false };
+      } finally {
+        await hidDb.close();
+      }
+    }
+  }
+
+  return { ok: true };
 }
 
 export async function preloadSqlEngine() {

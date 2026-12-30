@@ -199,7 +199,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "left [5,5,NULL], right [5,9,NULL] \u2192 2\u00d71 = 2 rows: (5,5),(5,5)."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q07",
@@ -327,7 +328,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "LEFT JOIN keeps every row from the left table, adding NULL when no right match exists."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q08",
@@ -462,7 +464,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "FULL OUTER JOIN keeps unmatched rows from BOTH tables separately; NULL never matches NULL."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q09",
@@ -689,7 +692,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "2 rows \u00d7 3 rows = 6 pairs total."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q10",
@@ -812,7 +816,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "ON filters the right table before keeping unmatched left rows. WHERE filters the final output."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q11",
@@ -963,7 +968,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "NULL <> 1 is UNKNOWN (not TRUE), so INNER JOIN drops NULLs."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q12",
@@ -1134,7 +1140,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "2 \u00d7 2 \u00d7 2 matching rows multiplies to 8 output rows."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL), (1);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);\n\nCREATE TABLE handover_keys (key_value INT);\nINSERT INTO handover_keys VALUES (1), (1), (1), (2), (NULL);"
   },
   {
     "id": "sql-q13",
@@ -1229,7 +1236,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "DISTINCT removes identical output rows only \u2014 it does not fix duplicate amounts before SUM()."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE arrival_keys (key_value INT);\nINSERT INTO arrival_keys VALUES (1), (2), (2), (4), (NULL);\nCREATE TABLE dispatch_keys (key_value INT);\nINSERT INTO dispatch_keys VALUES (1), (1), (2), (2), (2), (3), (NULL);"
   },
   {
     "id": "sql-q14",
@@ -1375,7 +1383,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "COALESCE(SUM(...) FILTER (...), 0) gives 0 for West while AVG stays NULL."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE purchase_log (purchase_id INT PRIMARY KEY, customer_id INT, region TEXT, purchased_at TIMESTAMP, status TEXT, revenue NUMERIC NOT NULL, cost NUMERIC NOT NULL);\nINSERT INTO purchase_log VALUES\n (1, 118, 'North', '2026-02-01 10:00:00', 'completed', 577, 350),\n (2, 118, 'North', '2026-02-03 12:00:00', 'completed', 347, 213),\n (3, 123, 'North', '2026-02-05 09:30:00', 'completed', 0, 63),\n (4, 125, 'North', '2026-02-06 14:00:00', 'cancelled', 235, 120),\n (5, 235, 'South', '2026-02-02 11:00:00', 'completed', 464, 291),\n (6, 233, 'South', '2026-02-04 16:00:00', 'completed', 462, 257),\n (7, 238, 'South', '2026-02-07 18:00:00', 'refunded', 118, 71),\n (8, 353, 'West',  '2026-02-08 15:00:00', 'cancelled', 696, 403);"
   },
   {
     "id": "sql-q15",
@@ -1502,7 +1511,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Booking 3 (rider 3 banned) is dropped BEFORE counting denominator. Both Feb dates have 1/2 = 50.00%."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE ride_accounts (account_id INT PRIMARY KEY, banned BOOLEAN NOT NULL);\nINSERT INTO ride_accounts VALUES (1,FALSE),(2,FALSE),(3,TRUE),(10,FALSE),(11,FALSE);\nCREATE TABLE ride_bookings (booking_id INT PRIMARY KEY, rider_id INT, driver_id INT, booked_on DATE, status TEXT);\nINSERT INTO ride_bookings VALUES\n (1, 2, 14, '2026-02-01', 'completed'),\n (2, 2, 16, '2026-02-01', 'rider_cancelled'),\n (3, 4, 16, '2026-02-01', 'driver_cancelled'),\n (4, 2, 18, '2026-02-02', 'driver_cancelled'),\n (5, 2, 15, '2026-02-02', 'completed'),\n (6, 2, 19, '2026-03-01', 'rider_cancelled');"
   },
   {
     "id": "sql-q16",
@@ -1634,7 +1644,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "If regions are A=600, B=600, C=300, share of A is 600/1500 = 40% even if C is hidden."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE purchase_log (purchase_id INT PRIMARY KEY, customer_id INT, region TEXT, purchased_at TIMESTAMP, status TEXT, revenue NUMERIC NOT NULL, cost NUMERIC NOT NULL);\nINSERT INTO purchase_log VALUES\n (1, 117, 'North', '2026-02-01 10:00:00', 'completed', 580, 352),\n (2, 117, 'North', '2026-02-03 12:00:00', 'completed', 351, 213),\n (3, 119, 'North', '2026-02-05 09:30:00', 'completed', 0, 61),\n (4, 119, 'North', '2026-02-06 14:00:00', 'cancelled', 236, 120),\n (5, 232, 'South', '2026-02-02 11:00:00', 'completed', 466, 294),\n (6, 234, 'South', '2026-02-04 16:00:00', 'completed', 466, 260),\n (7, 233, 'South', '2026-02-07 18:00:00', 'refunded', 121, 72),\n (8, 353, 'West',  '2026-02-08 15:00:00', 'cancelled', 697, 405);"
   },
   {
     "id": "sql-q17",
@@ -1766,7 +1777,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "North completed profit = (200+120-50)=270; revenue=800 \u2192 33.75%."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE purchase_log (purchase_id INT PRIMARY KEY, customer_id INT, region TEXT, purchased_at TIMESTAMP, status TEXT, revenue NUMERIC NOT NULL, cost NUMERIC NOT NULL);\nINSERT INTO purchase_log VALUES\n (1, 117, 'North', '2026-02-01 10:00:00', 'completed', 578, 352),\n (2, 121, 'North', '2026-02-03 12:00:00', 'completed', 352, 213),\n (3, 123, 'North', '2026-02-05 09:30:00', 'completed', 0, 61),\n (4, 119, 'North', '2026-02-06 14:00:00', 'cancelled', 237, 120),\n (5, 234, 'South', '2026-02-02 11:00:00', 'completed', 461, 295),\n (6, 233, 'South', '2026-02-04 16:00:00', 'completed', 465, 259),\n (7, 239, 'South', '2026-02-07 18:00:00', 'refunded', 122, 74),\n (8, 347, 'West',  '2026-02-08 15:00:00', 'cancelled', 693, 405);"
   },
   {
     "id": "sql-q18",
@@ -1879,7 +1891,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Outlet 1: 2 eligible, 1 sold (50%). Outlet 2: 1 eligible, 0 sold (0%). Outlet 3: 0 eligible, NULL%."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE outlets (outlet_id INT PRIMARY KEY);\nINSERT INTO outlets VALUES (1),(2),(3);\nCREATE TABLE catalogue (sku_id INT PRIMARY KEY, outlet_id INT);\nINSERT INTO catalogue VALUES (101,2),(102,2),(201,3);\nCREATE TABLE sold_lines (line_id INT PRIMARY KEY, sku_id INT, quantity INT);\nINSERT INTO sold_lines VALUES (1,120,3),(2,121,1);"
   },
   {
     "id": "sql-q19",
@@ -1956,7 +1969,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Before SKU 10: 0 < 800 (keep). Before SKU 20: 500 < 800 (keep). Before SKU 30: 800 is NOT < 800 (stop)."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE sku_sales (line_id INT PRIMARY KEY, sku_id INT, net_revenue NUMERIC NOT NULL);\nINSERT INTO sku_sales VALUES (1,18,576),(2,29,351),(3,38,179),(4,50,65);"
   },
   {
     "id": "sql-q20",
@@ -2052,7 +2066,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Cust 1 has 1 channel (mobile) \u2192 mobile_only (150). Cust 2 has 2 channels \u2192 both (500). web_only gets 0, 0."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE channel_spend (spend_id INT PRIMARY KEY, customer_id INT, spend_date DATE, channel TEXT, amount NUMERIC NOT NULL);\nINSERT INTO channel_spend VALUES\n (1, 2, '2026-02-01', 'mobile', 118),\n (2, 1, '2026-02-01', 'mobile', 59),\n (3, 3, '2026-02-01', 'mobile', 237),\n (4, 3, '2026-02-01', 'web', 347);"
   },
   {
     "id": "sql-q21",
@@ -2164,7 +2179,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "East Jan: 150/100 = 150%. East Feb: no target \u2192 NULL pct. North Jan: target 0 \u2192 NULL pct."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE branch_sales (sale_id INT PRIMARY KEY, region TEXT, month_start DATE, amount NUMERIC);\nINSERT INTO branch_sales VALUES (1,'East','2026-01-01',120),(2,'East','2026-01-01',60),(3,'East','2026-02-01',232);\nCREATE TABLE branch_targets (region TEXT, month_start DATE, target NUMERIC);\nINSERT INTO branch_targets VALUES ('East','2026-01-01',120),('East','2026-03-01',120),('North','2026-01-01',0);"
   },
   {
     "id": "sql-q22",
@@ -2254,7 +2270,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "COUNT(amount) ignores NULLs while GROUP BY keeps all-NULL segment B."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE segment_values (record_id INT PRIMARY KEY, segment TEXT, amount NUMERIC);\nINSERT INTO segment_values VALUES (1,'A',19),(2,'A',27),(3,'A',38),(4,'A',49),(5,'A',NULL),(6,'B',NULL);"
   },
   {
     "id": "sql-q23a",
@@ -2345,7 +2362,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Use DENSE_RANK() = 1 on frequency DESC so ties are never dropped."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE segment_values (record_id INT PRIMARY KEY, segment TEXT, amount NUMERIC);\nINSERT INTO segment_values VALUES (1,'A',14),(2,'A',16),(3,'A',26),(4,'A',28),(5,'A',39),(6,'B',NULL);"
   },
   {
     "id": "sql-q23b",
@@ -2407,7 +2425,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "1/2 + 90/98 \u2192 (1+90)/(2+98) = 91%."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE service_attempts (batch_id INT PRIMARY KEY, region TEXT, successes INT, attempts INT);\nINSERT INTO service_attempts VALUES (1,'North',1,2),(2,'North',111,119);"
   },
   {
     "id": "sql-q24",
@@ -2499,7 +2518,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "[900,800,800,700] \u2192 DENSE_RANK [1,2,2,3]. Both 800s have rank 2."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE delivery_earnings (partner_id INT PRIMARY KEY, zone TEXT, monthly_earnings INT);\nINSERT INTO delivery_earnings VALUES (1,'Z1',1039),(2,'Z1',927),(3,'Z1',924),(4,'Z1',809),(5,'Z1',NULL),(6,'Z2',580),(7,'Z2',582);"
   },
   {
     "id": "sql-q25",
@@ -2622,7 +2642,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Always aggregate lines to product totals before ranking products."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE item_revenue (line_id INT PRIMARY KEY, category TEXT, item_id INT, sold_on DATE, revenue NUMERIC);\nINSERT INTO item_revenue VALUES (1,'Tech',2,'2026-02-01',119),(2,'Tech',2,'2026-02-02',235),(3,'Tech',3,'2026-02-03',351),(4,'Tech',3,'2026-02-04',232),(5,'Tech',4,'2026-02-05',120),(6,'Tech',6,'2026-02-06',59),(7,'Tech',6,'2026-01-30',1154);"
   },
   {
     "id": "sql-q26",
@@ -2738,7 +2759,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Item 1 (300) gets position 1, Item 2 (300) gets position 2, Item 3 (200) gets position 3."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE item_revenue (line_id INT PRIMARY KEY, category TEXT, item_id INT, sold_on DATE, revenue NUMERIC);\nINSERT INTO item_revenue VALUES (1,'Tech',1,'2026-02-01',121),(2,'Tech',2,'2026-02-02',234),(3,'Tech',3,'2026-02-03',347),(4,'Tech',3,'2026-02-04',236),(5,'Tech',5,'2026-02-05',121),(6,'Tech',6,'2026-02-06',59),(7,'Tech',6,'2026-01-30',1151);"
   },
   {
     "id": "sql-q27",
@@ -2841,7 +2863,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Ranking all attempts first would wrongly pick user 1's failure (event 3). Filter success first!"
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE app_users (user_id INT PRIMARY KEY);\nINSERT INTO app_users VALUES (1),(2),(3);\nCREATE TABLE access_events (event_id INT PRIMARY KEY, user_id INT, event_at TIMESTAMP, outcome TEXT);\nINSERT INTO access_events VALUES\n (1,1,'2026-02-01 10:00:00','success'),\n (2,2,'2026-02-01 10:00:00','success'),\n (3,2,'2026-02-02 09:00:00','failure'),\n (4,2,'2026-02-01 08:00:00','failure');"
   },
   {
     "id": "sql-q28",
@@ -2926,7 +2949,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "If n=1, keep rn=1. Otherwise keep rn=2."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE member_activity (activity_id INT PRIMARY KEY, member_id INT, activity_at TIMESTAMP, activity_type TEXT);\nINSERT INTO member_activity VALUES\n (1,15,'2026-02-01 10:00:00','view'),\n (2,19,'2026-02-02 10:00:00','click'),\n (3,13,'2026-02-02 10:00:00','buy'),\n (4,29,'2026-02-01 09:00:00','view');"
   },
   {
     "id": "sql-q29",
@@ -3007,7 +3031,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Customer 2 ended before March 1 \u2192 omitted. Customer 3 activated at midnight \u2192 active!"
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE plan_history (subscription_id INT PRIMARY KEY, customer_id INT, activated_at TIMESTAMP, ended_at TIMESTAMP);\nINSERT INTO plan_history VALUES\n (1,2,'2026-02-01 00:00:00','2026-03-01 00:00:00'),\n (2,2,'2026-02-15 00:00:00',NULL),\n (3,2,'2026-02-10 00:00:00','2026-02-28 23:59:59'),\n (4,4,'2026-03-01 00:00:00',NULL);"
   },
   {
     "id": "sql-q30",
@@ -3101,7 +3126,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Never divide by Jan revenue 0; filter p.revenue > 0 before ranking."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE product_months (category TEXT, product_id INT, month_start DATE, revenue NUMERIC);\nINSERT INTO product_months VALUES\n ('CatA',2,'2026-01-01',121),('CatA',2,'2026-02-01',179),\n ('CatA',2,'2026-01-01',235),('CatA',3,'2026-02-01',346),\n ('CatA',4,'2026-01-01',0),('CatA',3,'2026-02-01',581);"
   },
   {
     "id": "sql-q31",
@@ -3177,7 +3203,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Apply minimum volume rule BEFORE choosing the lowest outlet."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE outlet_orders (order_id INT PRIMARY KEY, outlet_id INT, city TEXT, status TEXT, revenue NUMERIC);\nINSERT INTO outlet_orders VALUES\n (1,2,'Mumbai','completed',116),(2,2,'Mumbai','completed',118),(3,2,'Mumbai','completed',118),(4,2,'Mumbai','completed',119),(5,2,'Mumbai','completed',118),\n (6,1,'Mumbai','completed',118),(7,1,'Mumbai','completed',117),(8,1,'Mumbai','completed',120),(9,2,'Mumbai','completed',122),(10,2,'Mumbai','completed',120),\n (11,3,'Mumbai','completed',62);"
   },
   {
     "id": "sql-q32",
@@ -3283,7 +3310,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Use date-based self-join for true calendar previous month, plus NULLIF(p.revenue, 0)."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE monthly_turnover (product_id INT, month_start DATE, revenue NUMERIC);\nINSERT INTO monthly_turnover VALUES (1,'2025-01-01',120),(1,'2026-01-01',139),(1,'2026-03-01',277),(1,'2026-04-01',347),(2,'2025-02-01',0),(2,'2026-02-01',62);"
   },
   {
     "id": "sql-q33",
@@ -3394,7 +3422,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Use joined key p.product_id IS NULL to tell missing apart from zero."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE monthly_turnover (product_id INT, month_start DATE, revenue NUMERIC);\nINSERT INTO monthly_turnover VALUES (1,'2025-01-01',116),(1,'2026-01-01',144),(1,'2026-03-01',283),(1,'2026-04-01',350),(2,'2025-02-01',0),(2,'2026-02-01',62);"
   },
   {
     "id": "sql-q34",
@@ -3485,7 +3514,8 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Jan 30=150 (MTD 150), Jan 31=200 (MTD 350), Feb 01=300 (resets to 300)."
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE cash_transactions (transaction_id INT PRIMARY KEY, occurred_at TIMESTAMP, amount NUMERIC);\nINSERT INTO cash_transactions VALUES (1,'2026-01-30 10:00:00',119),(2,'2026-01-30 15:00:00',60),(3,'2026-01-31 11:00:00',237),(4,'2026-02-01 09:00:00',348),(5,'2026-02-02 12:00:00',116);"
   },
   {
     "id": "sql-q35",
@@ -3616,6 +3646,7 @@ export const SQL_PDF_1_QUESTIONS = [
       "steps": [
         "Without a calendar series, ROWS BETWEEN 6 PRECEDING spans way more than 7 calendar days on sparse data!"
       ]
-    }
+    },
+    "hiddenSetupSql": "\nCREATE TABLE daily_receipts (receipt_date DATE PRIMARY KEY, revenue NUMERIC);\nINSERT INTO daily_receipts VALUES ('2026-02-01',83),('2026-02-03',85),('2026-02-07',87),('2026-02-14',84);"
   }
 ];

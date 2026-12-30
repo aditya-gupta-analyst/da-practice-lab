@@ -15,6 +15,7 @@ import {
   getTopicStatuses,
 } from './state.js';
 import { runAndGradeSql } from './sql-engine.js';
+import { gradeTheoryAnswer } from './theory-grader.js';
 import {
   evaluateFormula,
   compareExcelValues,
@@ -28,7 +29,7 @@ import {
   renderExcelGrid,
   renderSqlVisual,
   renderAccuracyChart,
-  renderScoreBadge,
+  renderEfficiencyBadge,
 } from './visuals.js';
 
 import { SQL_TOPICS, SQL_QUESTIONS } from '../data/questions/sql.js';
@@ -45,12 +46,40 @@ const CASE_STUDIES = [...CASE_BASE_STUDIES, ...CASE_PDF_QUESTIONS];
 const EXCEL_QUESTIONS = [...EXCEL_PART1, ...EXCEL_QUESTIONS_PART2, ...EXCEL_EXTRA_QUESTIONS, ...EXCEL_BI_QUESTIONS];
 const LIVE_EXCEL_TOPICS = [...EXCEL_TOPICS, ...EXCEL_BI_TOPICS];
 let retailSetupCache = null;
+let retailHiddenSetupCache = null;
+let theoryRubricsCache = null;
+let sqlHiddenChecksCache = null;
+
 async function getRetailSetupSql() {
   if (retailSetupCache) return retailSetupCache;
   const resp = await fetch('./data/retail-setup.sql');
   if (!resp.ok) throw new Error('Could not load retail-setup.sql');
   retailSetupCache = await resp.text();
   return retailSetupCache;
+}
+
+async function getRetailHiddenSetupSql() {
+  if (retailHiddenSetupCache) return retailHiddenSetupCache;
+  const resp = await fetch('./data/retail-setup-hidden.sql');
+  if (!resp.ok) throw new Error('Could not load retail-setup-hidden.sql');
+  retailHiddenSetupCache = await resp.text();
+  return retailHiddenSetupCache;
+}
+
+async function getTheoryRubric(id) {
+  if (!theoryRubricsCache) {
+    const mod = await import('../data/solutions/theory-rubrics.js');
+    theoryRubricsCache = mod.THEORY_RUBRICS;
+  }
+  return theoryRubricsCache[id] || null;
+}
+
+async function getSqlHiddenCheck(id) {
+  if (!sqlHiddenChecksCache) {
+    const mod = await import('../data/solutions/sql-hidden-checks.js');
+    sqlHiddenChecksCache = mod.SQL_HIDDEN_CHECKS;
+  }
+  return sqlHiddenChecksCache[id] || null;
 }
 
 let state = loadState();
@@ -297,16 +326,17 @@ function renderFilters(difficulties = ['All', 'Easy', 'Medium', 'Hard']) {
 }
 
 function renderAlternatives(alts) {
+  const two = (alts || []).slice(0, 2);
   return `
     <div class="solutions-section">
-      <h3>Other Ways to Solve This (${alts.length})</h3>
-      ${alts
+      <h3>2 Other Ways to Solve This</h3>
+      ${two
         .map(
           (alt) => `
           <div class="alt-card">
             <div class="alt-head">
               <strong>${escapeHtml(alt.label)}</strong>
-              ${renderScoreBadge(alt.score)}
+              ${renderEfficiencyBadge(alt.efficiency)}
             </div>
             <pre class="alt-code"><code>${escapeHtml(alt.code)}</code></pre>
             <p class="muted" style="margin:0;font-size:0.92rem">${escapeHtml(alt.explanation)}</p>
@@ -314,6 +344,33 @@ function renderAlternatives(alts) {
         `
         )
         .join('')}
+    </div>
+  `;
+}
+
+function renderTheoryOtherWays(otherWays) {
+  const two = (otherWays || []).slice(0, 2);
+  return `
+    <div class="solutions-section" style="margin-top:12px">
+      <h3 style="margin:0 0 2px;font-size:1rem">2 Other Good Ways to Say It</h3>
+      ${two
+        .map(
+          (txt, idx) => `
+          <div class="other-way-card">
+            <strong>Way ${idx + 1}</strong>
+            <p style="margin:0;font-size:0.94rem">${escapeHtml(txt)}</p>
+          </div>
+        `
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function renderWrongOnly() {
+  return `
+    <div class="feedback bad">
+      <div class="feedback-head">✗ Your answer is wrong. Try again.</div>
     </div>
   `;
 }
@@ -360,7 +417,7 @@ function renderSql() {
     <div class="section-head">
       <div>
         <h1>SQL Practice</h1>
-        <p class="muted" style="margin:0">PostgreSQL syntax via PGlite. Next topic unlocks after 4 of 5 solved (Stage 2 has 2 unlocked preview questions).</p>
+        <p class="muted" style="margin:0">PostgreSQL syntax via PGlite. Next topic unlocks after 4 of 5 solved.</p>
       </div>
     </div>
     ${renderTopicMap(SQL_TOPICS, SQL_QUESTIONS, statuses, topicFilter)}
@@ -381,41 +438,34 @@ function renderSql() {
 
   if (q.kind === 'concept') {
     const savedAnswer = state.drafts[q.id] ?? '';
-    const submitted = Boolean(fb?.submitted || isSolved);
-    const cSol = submitted ? loadedSolutions[q.id] : null;
-    const checks = state.selfCheck[q.id] || {};
+    const cRubric = isSolved ? theoryRubricsCache?.[q.id] : null;
     appEl.innerHTML = `
       ${headerHtml}
       <section class="card">
         <div class="q-meta">
           <span class="tag tag-accent">${escapeHtml(q.sourceLabel)}</span>
           <span class="tag">${escapeHtml(q.difficulty)}</span>
-          <span class="tag">Concept</span>
+          <span class="tag">Theory</span>
           ${isSolved ? '<span class="tag tag-ok">✓ Completed</span>' : ''}
         </div>
         <h2 class="q-title">${escapeHtml(q.title)}</h2>
         <p style="margin:0 0 10px">${escapeHtml(q.prompt)}</p>
-        <ul class="q-notes">${q.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
         <div class="editor-label"><span>Your answer</span><span class="muted" style="font-size:0.82rem;font-weight:500">Auto-saved in browser</span></div>
         <textarea class="case-editor" id="sql-concept-input" placeholder="Write your explanation in simple English...">${escapeHtml(savedAnswer)}</textarea>
         <div class="editor-actions">
-          <button class="btn-primary" id="sql-concept-submit" type="button">Submit &amp; View Model Answer</button>
+          <button class="btn-primary" id="sql-concept-submit" type="button">Check Answer</button>
           <button class="btn-secondary" id="hint-btn" type="button" ${hLevel >= 2 ? 'disabled' : ''}>${hLevel === 0 ? 'Show Hint 1' : hLevel === 1 ? 'Show Hint 2' : 'Both hints shown'}</button>
         </div>
         ${renderHintsHtml(q)}
-        ${submitted && cSol ? `
-          <div class="feedback ok" style="margin-top:18px">
-            <div class="feedback-head">✓ Compare with model answer</div>
-            <p style="margin:6px 0 12px">${escapeHtml(cSol.modelAnswer)}</p>
-            ${(cSol.selfCheck || []).map((item, idx) => `
-              <label class="selfcheck-item">
-                <input type="checkbox" data-check-idx="${idx}" ${checks[idx] ? 'checked' : ''} />
-                <span>${escapeHtml(item)}</span>
-              </label>`).join('')}
-            <div class="editor-actions">
-              <button class="btn-primary" id="sql-concept-done" type="button">${isSolved ? '✓ Completed' : 'Mark Completed'}</button>
-            </div>
-          </div>` : ''}
+        ${
+          fb
+            ? fb.ok
+              ? `<div class="feedback ok"><div class="feedback-head">✓ Correct!</div></div>${cRubric ? renderTheoryOtherWays(cRubric.otherWays) : ''}`
+              : renderWrongOnly()
+            : isSolved && cRubric
+              ? `<div class="feedback ok"><div class="feedback-head">✓ Already completed</div></div>${renderTheoryOtherWays(cRubric.otherWays)}`
+              : ''
+        }
       </section>
       <div class="q-nav-footer">
         <button class="btn-secondary" id="prev-q-btn" type="button" ${currentSqlIdx === 0 ? 'disabled' : ''}>← Previous</button>
@@ -431,21 +481,16 @@ function renderSql() {
     ci.addEventListener('input', () => saveDraft(state, q.id, ci.value));
     document.getElementById('hint-btn').addEventListener('click', () => { hintLevels[q.id] = Math.min(2, (hintLevels[q.id] || 0) + 1); render(); });
     document.getElementById('sql-concept-submit').addEventListener('click', async () => {
-      if (ci.value.trim().length < 5) { showToast('Write a short answer first before unlocking the model answer.'); return; }
-      saveDraft(state, q.id, ci.value);
-      lastFeedback[q.id] = { submitted: true };
-      await getSqlSolution(q.id);
+      const val = ci.value;
+      const rubric = await getTheoryRubric(q.id);
+      const res = gradeTheoryAnswer(val, rubric);
+      recordAttempt(state, q.id, res.ok, val);
+      lastFeedback[q.id] = { ok: res.ok };
       render();
     });
-    appEl.querySelectorAll('[data-check-idx]').forEach((cb) => cb.addEventListener('change', () => {
-      if (!state.selfCheck[q.id]) state.selfCheck[q.id] = {};
-      state.selfCheck[q.id][cb.dataset.checkIdx] = cb.checked; saveState(state);
-    }));
-    const dBtn = document.getElementById('sql-concept-done');
-    if (dBtn) dBtn.addEventListener('click', () => { recordAttempt(state, q.id, true, ci.value); showToast('Marked completed!'); render(); });
     document.getElementById('prev-q-btn').addEventListener('click', () => { if (currentSqlIdx > 0) { currentSqlIdx--; render(); } });
     document.getElementById('next-q-btn').addEventListener('click', () => { if (currentSqlIdx < filtered.length - 1) { currentSqlIdx++; render(); } });
-    if (submitted && !cSol) getSqlSolution(q.id).then(() => render());
+    if (isSolved && !cRubric) getTheoryRubric(q.id).then(() => render());
     return;
   }
 
@@ -460,37 +505,25 @@ function renderSql() {
     if (fb.ok) {
       feedbackHtml = `
         <div class="feedback ok">
-          <div class="feedback-head">✓ Correct! Your result matches PostgreSQL.</div>
-          ${sol ? `<p style="margin:0 0 8px">${escapeHtml(sol.summary)}</p>` : '<p class="muted">Loading explanation…</p>'}
+          <div class="feedback-head">✓ Correct! Passed both visible and hidden datasets.</div>
         </div>
         ${sol?.visual ? renderSqlVisual(sol.visual) : ''}
         ${sol?.alternatives ? renderAlternatives(sol.alternatives) : ''}
       `;
-    } else {
+    } else if (fb.networkError) {
       feedbackHtml = `
         <div class="feedback bad">
-          <div class="feedback-head">✗ Not quite right</div>
-          <p style="margin:0 0 8px">${escapeHtml(fb.error || 'Result does not match expected output.')}</p>
-          <div class="compare-grid">
-            ${
-              fb.actual
-                ? renderDataTable(fb.actual.fields, fb.actual.rows, 'Your Output')
-                : '<div class="table-card"><div class="table-caption">Your Output</div><div style="padding:14px" class="muted">Query failed with an error.</div></div>'
-            }
-            ${
-              fb.expected
-                ? renderDataTable(fb.expected.fields, fb.expected.rows, 'Expected Output')
-                : ''
-            }
-          </div>
+          <div class="feedback-head">✗ Could not load PostgreSQL in the browser.</div>
+          <p style="margin:0">Check your internet connection and try again.</p>
         </div>
       `;
+    } else {
+      feedbackHtml = renderWrongOnly();
     }
   } else if (isSolved && sol) {
     feedbackHtml = `
       <div class="feedback ok">
         <div class="feedback-head">✓ Already solved</div>
-        <p style="margin:0">${escapeHtml(sol.summary)}</p>
       </div>
       ${sol.visual ? renderSqlVisual(sol.visual) : ''}
       ${renderAlternatives(sol.alternatives)}
@@ -530,7 +563,6 @@ function renderSql() {
           <button class="btn-secondary" id="sql-reset-btn" type="button">Reset Code</button>
         </div>
         ${renderHintsHtml(q)}
-        ${renderWorkedExampleIfNeeded(q)}
         ${feedbackHtml}
       </section>
     </div>
@@ -577,19 +609,22 @@ function renderSql() {
     render();
     try {
       const setup = q.usesRetailDb ? await getRetailSetupSql() : q.setupSql;
-      const result = await runAndGradeSql(setup, code, q.expectedResult, q.checkOrder);
+      const hiddenSetup = q.usesRetailDb ? await getRetailHiddenSetupSql() : q.hiddenSetupSql;
+      const result = await runAndGradeSql(
+        setup,
+        code,
+        q.expectedResult,
+        q.checkOrder,
+        hiddenSetup,
+        () => getSqlHiddenCheck(q.id)
+      );
       recordAttempt(state, q.id, result.ok, code);
-      lastFeedback[q.id] = result;
+      lastFeedback[q.id] = { ok: result.ok };
       if (result.ok) {
         await getSqlSolution(q.id);
       }
-    } catch (err) {
-      lastFeedback[q.id] = {
-        ok: false,
-        error: `Could not load PostgreSQL in the browser (needs internet for PGlite CDN). Details: ${err.message}`,
-        actual: null,
-        expected: q.expectedResult,
-      };
+    } catch {
+      lastFeedback[q.id] = { ok: false, networkError: true };
     } finally {
       isRunningSql = false;
       render();
@@ -645,9 +680,8 @@ function renderExcel() {
   if (q.kind === 'concept') {
     const isSolved = Boolean(state.solved[q.id]);
     const savedAnswer = state.drafts[q.id] ?? '';
-    const submitted = Boolean(lastFeedback[q.id]?.submitted || isSolved);
-    const cSol = submitted ? loadedSolutions[q.id] : null;
-    const checks = state.selfCheck[q.id] || {};
+    const fb = lastFeedback[q.id];
+    const cRubric = isSolved ? theoryRubricsCache?.[q.id] : null;
     const hLevel = hintLevels[q.id] || 0;
     appEl.innerHTML = `
       ${headerHtml}
@@ -655,33 +689,28 @@ function renderExcel() {
         <div class="q-meta">
           <span class="tag tag-accent">${escapeHtml(q.sourceLabel)}</span>
           <span class="tag">${escapeHtml(q.difficulty)}</span>
-          <span class="tag">${q.topicId.startsWith('bi-') ? 'BI Concept' : 'Concept / Desktop Excel'}</span>
+          <span class="tag">${q.topicId.startsWith('bi-') ? 'BI Theory' : 'Excel Theory'}</span>
           ${isSolved ? '<span class="tag tag-ok">✓ Completed</span>' : ''}
         </div>
         <h2 class="q-title">${escapeHtml(q.title)}</h2>
         <p style="margin:0 0 10px">${escapeHtml(q.prompt)}</p>
         <ul class="q-notes">${q.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
         <div class="editor-label"><span>Your answer</span><span class="muted" style="font-size:0.82rem;font-weight:500">Auto-saved in browser</span></div>
-        <textarea class="case-editor" id="ex-concept-input" placeholder="Write your formula / steps in simple English...">${escapeHtml(savedAnswer)}</textarea>
+        <textarea class="case-editor" id="ex-concept-input" placeholder="Write your formula / explanation in simple English...">${escapeHtml(savedAnswer)}</textarea>
         <div class="editor-actions">
-          <button class="btn-primary" id="ex-concept-submit" type="button">Submit &amp; View Model Answer</button>
+          <button class="btn-primary" id="ex-concept-submit" type="button">Check Answer</button>
           <button class="btn-secondary" id="hint-btn" type="button" ${hLevel >= 2 ? 'disabled' : ''}>${hLevel === 0 ? 'Show Hint 1' : hLevel === 1 ? 'Show Hint 2' : 'Both hints shown'}</button>
         </div>
         ${renderHintsHtml(q)}
-        ${submitted && cSol ? `
-          <div class="feedback ok" style="margin-top:18px">
-            <div class="feedback-head">✓ Compare with model answer</div>
-            ${cSol.formula ? `<pre class="alt-code" style="margin:8px 0 10px"><code>${escapeHtml(cSol.formula)}</code></pre>` : ''}
-            <p style="margin:6px 0 12px">${escapeHtml(cSol.modelAnswer)}</p>
-            ${(cSol.selfCheck || []).map((item, idx) => `
-              <label class="selfcheck-item">
-                <input type="checkbox" data-check-idx="${idx}" ${checks[idx] ? 'checked' : ''} />
-                <span>${escapeHtml(item)}</span>
-              </label>`).join('')}
-            <div class="editor-actions">
-              <button class="btn-primary" id="ex-concept-done" type="button">${isSolved ? '✓ Completed' : 'Mark Completed'}</button>
-            </div>
-          </div>` : ''}
+        ${
+          fb
+            ? fb.ok
+              ? `<div class="feedback ok"><div class="feedback-head">✓ Correct!</div></div>${cRubric ? renderTheoryOtherWays(cRubric.otherWays) : ''}`
+              : renderWrongOnly()
+            : isSolved && cRubric
+              ? `<div class="feedback ok"><div class="feedback-head">✓ Already completed</div></div>${renderTheoryOtherWays(cRubric.otherWays)}`
+              : ''
+        }
       </section>
       <div class="q-nav-footer">
         <button class="btn-secondary" id="prev-q-btn" type="button" ${currentExcelIdx === 0 ? 'disabled' : ''}>← Previous</button>
@@ -697,21 +726,16 @@ function renderExcel() {
     ci.addEventListener('input', () => saveDraft(state, q.id, ci.value));
     document.getElementById('hint-btn').addEventListener('click', () => { hintLevels[q.id] = Math.min(2, (hintLevels[q.id] || 0) + 1); render(); });
     document.getElementById('ex-concept-submit').addEventListener('click', async () => {
-      if (ci.value.trim().length < 5) { showToast('Write a short answer first before unlocking the model answer.'); return; }
-      saveDraft(state, q.id, ci.value);
-      lastFeedback[q.id] = { submitted: true };
-      await getExcelSolution(q.id);
+      const val = ci.value;
+      const rubric = await getTheoryRubric(q.id);
+      const res = gradeTheoryAnswer(val, rubric);
+      recordAttempt(state, q.id, res.ok, val);
+      lastFeedback[q.id] = { ok: res.ok };
       render();
     });
-    appEl.querySelectorAll('[data-check-idx]').forEach((cb) => cb.addEventListener('change', () => {
-      if (!state.selfCheck[q.id]) state.selfCheck[q.id] = {};
-      state.selfCheck[q.id][cb.dataset.checkIdx] = cb.checked; saveState(state);
-    }));
-    const dBtn = document.getElementById('ex-concept-done');
-    if (dBtn) dBtn.addEventListener('click', () => { recordAttempt(state, q.id, true, ci.value); showToast('Marked completed!'); render(); });
     document.getElementById('prev-q-btn').addEventListener('click', () => { if (currentExcelIdx > 0) { currentExcelIdx--; render(); } });
     document.getElementById('next-q-btn').addEventListener('click', () => { if (currentExcelIdx < filtered.length - 1) { currentExcelIdx++; render(); } });
-    if (submitted && !cSol) getExcelSolution(q.id).then(() => render());
+    if (isSolved && !cRubric) getTheoryRubric(q.id).then(() => render());
     return;
   }
 
@@ -737,28 +761,16 @@ function renderExcel() {
       feedbackHtml = `
         <div class="feedback ok">
           <div class="feedback-head">✓ Correct on BOTH visible and hidden datasets!</div>
-          <p style="margin:0 0 6px">Visible result: <strong>${escapeHtml(fb.visibleVal)}</strong></p>
-          ${fb.note ? `<p class="muted" style="margin:0;font-size:0.9rem">${escapeHtml(fb.note)}</p>` : ''}
         </div>
         ${sol?.alternatives ? renderAlternatives(sol.alternatives) : ''}
       `;
     } else {
-      feedbackHtml = `
-        <div class="feedback bad">
-          <div class="feedback-head">✗ Not quite right</div>
-          <p style="margin:0 0 10px">${escapeHtml(fb.error)}</p>
-          <div class="compare-grid">
-            ${renderDataTable(['Cell', 'Your Result'], [[q.targetCell, fb.visibleVal ?? '(empty)']], 'Your Output (Visible Data)')}
-            ${renderDataTable(['Cell', 'Expected'], [[q.targetCell, q.expectedVisible]], 'Expected Output (Visible Data)')}
-          </div>
-        </div>
-      `;
+      feedbackHtml = renderWrongOnly();
     }
   } else if (isSolved && sol) {
     feedbackHtml = `
       <div class="feedback ok">
         <div class="feedback-head">✓ Already solved</div>
-        <p style="margin:0">${escapeHtml(sol.summary)}</p>
       </div>
       ${renderAlternatives(sol.alternatives)}
     `;
@@ -806,7 +818,6 @@ function renderExcel() {
           </button>
         </div>
         ${renderHintsHtml(q)}
-        ${renderWorkedExampleIfNeeded(q)}
         ${feedbackHtml}
 
         <details class="disclosure">
@@ -849,25 +860,9 @@ function renderExcel() {
     const raw = exInput.value;
     const vis = evaluateFormula(raw, q.sheet);
 
-    if (vis.unsupportedFn) {
+    if (vis.unsupportedFn || vis.error || !vis.isFormula || vis.usedRefs.size === 0) {
       recordAttempt(state, q.id, false, raw);
-      lastFeedback[q.id] = { ok: false, error: vis.error, visibleVal: vis.value };
-      render();
-      return;
-    }
-    if (vis.error) {
-      recordAttempt(state, q.id, false, raw);
-      lastFeedback[q.id] = { ok: false, error: vis.error, visibleVal: vis.value };
-      render();
-      return;
-    }
-    if (!vis.isFormula || vis.usedRefs.size === 0) {
-      recordAttempt(state, q.id, false, raw);
-      lastFeedback[q.id] = {
-        ok: false,
-        error: 'Hardcoded answer rejected. Start with = and reference the table cells (for example, $A$2:$E$9) so your formula works when the data changes.',
-        visibleVal: vis.value,
-      };
+      lastFeedback[q.id] = { ok: false };
       render();
       return;
     }
@@ -877,31 +872,12 @@ function renderExcel() {
     const hidOk = !hid.error && compareExcelValues(hid.value, q.expectedHidden);
 
     if (visOk && hidOk) {
-      const upper = raw.toUpperCase();
-      const missedPreferred = (q.preferredFunctions || []).filter((fn) => !upper.includes(fn));
       recordAttempt(state, q.id, true, raw);
-      lastFeedback[q.id] = {
-        ok: true,
-        visibleVal: vis.value,
-        note: missedPreferred.length
-          ? `Your formula passed both datasets! For interview practice, also check the ${missedPreferred.join(' + ')} version below.`
-          : '',
-      };
+      lastFeedback[q.id] = { ok: true };
       await getExcelSolution(q.id);
-    } else if (visOk && !hidOk) {
-      recordAttempt(state, q.id, false, raw);
-      lastFeedback[q.id] = {
-        ok: false,
-        error: 'Your answer matched the visible table, but FAILED on the second hidden test dataset. Do not hardcode values — make sure your formula looks up from the table.',
-        visibleVal: vis.value,
-      };
     } else {
       recordAttempt(state, q.id, false, raw);
-      lastFeedback[q.id] = {
-        ok: false,
-        error: `Expected ${q.expectedVisible} on the visible table, but your formula returned ${vis.value}.`,
-        visibleVal: vis.value,
-      };
+      lastFeedback[q.id] = { ok: false };
     }
     render();
   });
